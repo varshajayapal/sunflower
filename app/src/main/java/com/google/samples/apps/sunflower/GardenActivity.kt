@@ -16,7 +16,9 @@
 
 package com.google.samples.apps.sunflower
 
+import android.app.AlertDialog
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -49,8 +51,20 @@ class GardenActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        warnIfThirdPartyImeActive()
         if (!BuildConfig.DEBUG && isAdbEnabled(this)) {
             finishAffinity()
+        }
+    }
+
+    private fun warnIfThirdPartyImeActive() {
+        val currentIme = Settings.Secure.getString(
+            contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD
+        ) ?: return
+        val systemPackages = setOf("com.android.inputmethod.latin", "com.google.android.inputmethod.latin")
+        val activePackage = currentIme.substringBefore("/")
+        if (activePackage !in systemPackages) {
+            AlertDialog.Builder(this).setTitle("Security Warning").setMessage("An untrusted third-party keyboard is active. Keystrokes may be captured.").setPositiveButton("Continue") { dialog, _ -> dialog.dismiss() }.show()
         }
     }
 }
