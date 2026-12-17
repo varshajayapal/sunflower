@@ -10,6 +10,14 @@ on:
         description: "Risk Threshold"
         required: false
         default: CRITICAL
+      environment:
+        description: "Appknox environment"
+        required: false
+        default: production
+        type: choice
+        options:
+          - production
+          - staging
 
 permissions:
   contents: write
@@ -17,8 +25,10 @@ permissions:
 
 env:
   RISK_THRESHOLD: CRITICAL
-  APPKNOX_ACCESS_TOKEN: 12113443ec9b5c141adc459f9afec11830d709d4
-  APPKNOX_API_HOST: https://autofix.staging.appknox.io/
+  # production (default, and for push builds) or staging, chosen when running the workflow manually.
+  # The staging branch never falls back to the production token: an empty staging secret fails the token check.
+  APPKNOX_ACCESS_TOKEN: ${{ inputs.environment == 'staging' && secrets.APPKNOX_STAGING_ACCESS_TOKEN || inputs.environment != 'staging' && secrets.APPKNOX_ACCESS_TOKEN || '' }}
+  APPKNOX_API_HOST: ${{ inputs.environment == 'staging' && 'https://autofix.staging.appknox.io/' || 'https://api.appknox.com/' }}
 jobs:
   build:
     runs-on: ubuntu-latest

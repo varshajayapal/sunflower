@@ -6,20 +6,36 @@ on:
         description: "Appknox file ID to run autofix on"
         required: true
         type: string
+      environment:
+        description: "Appknox environment"
+        required: false
+        default: production
+        type: choice
+        options:
+          - production
+          - staging
 
 permissions:
   contents: write
   pull-requests: write
 
 env:
-  APPKNOX_ACCESS_TOKEN: 12113443ec9b5c141adc459f9afec11830d709d4
-  APPKNOX_API_HOST: https://autofix.staging.appknox.io/
+  # production (default, and for push builds) or staging, chosen when running the workflow manually.
+  # The staging branch never falls back to the production token: an empty staging secret fails the token check.
+  APPKNOX_ACCESS_TOKEN: ${{ inputs.environment == 'staging' && secrets.APPKNOX_STAGING_ACCESS_TOKEN || inputs.environment != 'staging' && secrets.APPKNOX_ACCESS_TOKEN || '' }}
+  APPKNOX_API_HOST: ${{ inputs.environment == 'staging' && 'https://autofix.staging.appknox.io/' || 'https://api.appknox.com/' }}
 
 jobs:
   autofix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check Appknox access token
+        run: |
+          if [ -z "${APPKNOX_ACCESS_TOKEN}" ]; then
+            echo "::error::APPKNOX_ACCESS_TOKEN is empty. Add it (APPKNOX_ACCESS_TOKEN for production, APPKNOX_STAGING_ACCESS_TOKEN for staging) under Settings > Secrets and variables > Actions > Repository secrets."
+            exit 1
+          fi
       - name: Validate file ID
         env:
           FILE_ID: ${{ inputs.fileId }}
